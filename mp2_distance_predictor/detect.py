@@ -91,7 +91,7 @@ def _interval_overlap(interval_a, interval_b):
 			return min(x2,x4) - x1
 	else:
 		if x2 < x3:
-			 return 0
+			return 0
 		else:
 			return min(x2,x4) - x3
 
@@ -193,6 +193,7 @@ def draw_boxes(filename, v_boxes, v_labels, v_scores):
 
 def detect_cars(model, photo_filename='camera_images/dist_6.3_ego_ado.png'):
 	# load yolov3 model
+
 	# define the expected input shape for the model
 	input_w, input_h = 416, 416  # related to the training dataset.
 

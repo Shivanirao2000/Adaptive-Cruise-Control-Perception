@@ -26,6 +26,7 @@ def main():
 
 	# ----------- create model ----------- #
     ### Do your magic!
+	
     # This model takes in a bounding box of a car [[xmin, ymin, xmax, ymax]] and returns the 
     # distance to the car. Simple models will perform well for this problem, but the below 
     # single layer perceptron is too small to perform well. See the keras documentation 

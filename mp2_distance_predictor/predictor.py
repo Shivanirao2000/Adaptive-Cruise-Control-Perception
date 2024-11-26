@@ -50,8 +50,8 @@ class Predictor:
         """
         data = obs
         image_name = 'camera_images/vision_input.png'
-        # load a trained yolov3 model
 
+        # load a trained yolov3 model
         car_bounding_box = detect_cars(self.detect_model, image_name)  # return the bounding box of car
         dist_test = data.distance_to_lead
         # Different dist_test will have effect on the prediction

@@ -117,12 +117,12 @@ class Simulator:
         )
 
         # Create some behavior for the ado
-        self.ado_acc_control_signal = create_ado_sawtooth(
-            self.config["max_timesteps"],
-            self.dt,
-            rise_width=self.config["ado_sawtooth_width"],
-            time_period=self.config["ado_sawtooth_period"],
-        )
+        # self.ado_acc_control_signal = create_ado_sawtooth(
+        #     self.config["max_timesteps"],
+        #     self.dt,
+        #     rise_width=self.config["ado_sawtooth_width"],
+        #     time_period=self.config["ado_sawtooth_period"],
+        # )
 
         # Create the ego vehicle blueprint
         self.ego_bp = self._create_vehicle_blueprint(

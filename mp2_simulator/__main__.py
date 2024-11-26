@@ -12,6 +12,7 @@ import numpy as np
 
 from mp2_controller.controller import Controller
 from mp2_distance_predictor.predictor import Predictor
+from mp2_distance_predictor.check_lane import LeadCarLanePredictor
 from mp2_simulator.simulator import CONFIG, Observation, Simulator
 
 logger = logging.getLogger("SIMULATION")
@@ -31,7 +32,7 @@ def parse_args() -> argparse.Namespace:
 
     parser.add_argument(
         "--n-episodes",
-        help="Number of simulations to run (defaults to 10)",
+        help="Number of simulations to run (defaults to 1)",
         type=int,
         default=1,
     )
@@ -72,14 +73,20 @@ def observation_to_trace_row(obs: Observation, sim: Simulator) -> TraceRow:
 
 
 def run_episode(
-    sim: Simulator, controller: Controller, predictor: Predictor, *, log_file: Path
+    sim: Simulator, controller: Controller, dist_predictor: Predictor, car_lane_predictor: LeadCarLanePredictor, *, log_file: Path
 ):
     trace = deque()  # type: deque[TraceRow]
 
     obs, img = sim.reset()
     trace.append(observation_to_trace_row(obs, sim))
     while True:
-        estimate_dist = predictor.predict(obs)  # here updated, was img
+
+        if car_lane_predictor.predict(img):
+            estimate_dist = dist_predictor.predict(obs)  # here updated, was img
+
+        else:
+            estimate_dist = float('inf')
+
         action = controller.run_step(obs, estimate_dist=estimate_dist)
         obs, img = sim.step(action)
 
@@ -146,8 +153,10 @@ def main():
         target_speed=CONFIG["desired_speed"],
     )
 
-    predictor = Predictor()
-    predictor.initialize()
+    dist_predictor = Predictor()
+    dist_predictor.initialize()
+
+    car_lane_predictor = LeadCarLanePredictor()
 
     for i in range(n_episodes):
         logger.info("Running Episode %d", i)
@@ -157,7 +166,7 @@ def main():
         ado_sawtooth_period = rng.uniform(low=5.0, high=15.0)
         sim._set_sawtooth_control(ado_sawtooth_period, ado_sawtooth_width)
 
-        run_episode(sim, controller, predictor, log_file=(log_dir / episode_name))
+        run_episode(sim, controller, dist_predictor, car_lane_predictor, log_file=(log_dir / episode_name))
 
 
 if __name__ == "__main__":
