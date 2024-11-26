@@ -1,4 +1,4 @@
-FROM carlasim/carla:0.9.12 as carla
+FROM carlasim/carla:0.9.15 as carla
 
 USER root 
 RUN apt-key del 7fa2af80 \
@@ -13,7 +13,7 @@ RUN apt-get update \
 USER carla
 WORKDIR /home/carla
 
-RUN curl -sSL https://carla-releases.s3.eu-west-3.amazonaws.com/Linux/AdditionalMaps_0.9.12.tar.gz \
+RUN curl -sSL https://carla-releases.s3.eu-west-3.amazonaws.com/Linux/AdditionalMaps_0.9.15.tar.gz \
   | tar --keep-newer-files -xvz
 
 

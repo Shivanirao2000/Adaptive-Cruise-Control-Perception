@@ -1,11 +1,10 @@
-Mini-Project 2: Perception-based Control
+Mini-Project 2: Perception-based Adaptive Cruise Control in CARLA
 =========================================
 
 ## Overview
 
-In this part of the mini-project, we will estimate the distance between the host car and
-the lead car from video data and pass these estimated values to the ACC module created
-in MP1 Part A.
+In this part of the mini-project, we will estimate the distance between the host car and the lead car from video data and pass these estimated values to the ACC module created
+in Mini-Project 1.
 
 The video data is already passed into file `predictor.py`. The image at each frame is a numpy array of size (600,600,3). Here are three examples:
 <!-- ![example](camera_images/dist_6.3_ego_ado.png =200) ![example](camera_images/dist_25.8_ego_ado.png){:height="36px" width="36px"} -->
