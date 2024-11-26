@@ -1,10 +1,15 @@
 .idea
 *.sif
 
-mp1_distance_predictor/model.h5
+mp2_distance_predictor/yolo_model.h5
+mp2_distance_predictor/distance_model.h5
+mp2_distance_predictor/distance_model.json
+
 
 # Ignore log directory
 logs/
+training_logs/
+csci513_miniproject2.egg-info/
 
 # Created by https://www.toptal.com/developers/gitignore/api/python
 # Edit at https://www.toptal.com/developers/gitignore?templates=python

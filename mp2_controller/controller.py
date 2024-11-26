@@ -4,7 +4,7 @@ This file is the main controller file
 Here, you will design the controller for your for the adaptive cruise control system.
 """
 
-from mp1_simulator.simulator import Observation
+from mp2_simulator.simulator import Observation
 import logging
 
 

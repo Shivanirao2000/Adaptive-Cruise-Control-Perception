@@ -10,9 +10,9 @@ from matplotlib import pyplot as plt
 
 import numpy as np
 
-from mp1_controller.controller import Controller
-from mp1_distance_predictor.predictor import Predictor
-from mp1_simulator.simulator import CONFIG, Observation, Simulator
+from mp2_controller.controller import Controller
+from mp2_distance_predictor.predictor import Predictor
+from mp2_simulator.simulator import CONFIG, Observation, Simulator
 
 logger = logging.getLogger("SIMULATION")
 handler = logging.StreamHandler()

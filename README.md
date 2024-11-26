@@ -94,17 +94,16 @@ This command will install the project dependencies, and allow you to run the sim
 easily.
 
 ## Training the distance neural network
-
-The choice of design for the neural network, including the framework to use, is left to
-you. We have included a skeleton to train a network in `mp1_distance_predictor/__main__.py`. 
+You need to train a Neural Network to predict distance to  the ado car.
+We have included a skeleton of a network in `mp1_distance_predictor/__main__.py`. 
 This pipeline uses the pretrained YOLOv3 model to perform image segmentation, and we only handle
 distance prediction from the provided bounding boxes. In order to train the NN, run
 
 ```shell
-$ python -m mp1_distance_predictor
+$ python -m mp2_distance_predictor
 ```
 
-The script will save the resulting weights in `mp1_distance_predictor/distance_model_weights/distance_model.h5` to 
+The script will save the resulting weights in `mp2_distance_predictor/distance_model_weights/distance_model.h5` to 
 be loaded by the simulator. 
 
 **NOTE:** Tensorflow has issues where it allocates too much memory on the GPU, and this can
@@ -118,7 +117,7 @@ Some resources:
   Detector](https://www.pyimagesearch.com/2021/11/01/training-an-object-detector-from-scratch-in-pytorch/)
 
 
-## Training the segmentation neural network (optional)
+## Training the segmentation neural network (OPTIONAL)
 
 For this part of the project you will need to use a dataset to train your neural network
 to predict distances. We recommend using the
@@ -145,24 +144,28 @@ network to handle segmentation.
    To fix this, play around with the `CAMERA_POSITION` dictionary in
    `./mp1_simulator/simulator.py` (line 32).
 
-## Running the simulations.
 
+## Running the simulations.
 
 1. Start Carla, either from a terminal window (using Docker or otherwise) or by simply
    launching the CarlaUE4 executable.
 
+```shell
+$ ./CarlaUE4.sh -RenderOffScreen
+```
+
 2. In the other terminal, start the controller:
 ```shell
-$ python3 -m mp1_simulator --n-episodes 1
+$ python3 -m mp2_simulator --n-episodes 1
 ```
 
 You can also run the following to see what options you have for the test runner. 
 ```shell
-$ python3 -m mp1_simulator --help
+$ python3 -m mp2_simulator --help
 ```
 
 When you run the script, for every episode run by the script, it will save a CSV file in
-the `log/` directory. These CSV files (or _traces_) are a recording of the simulation
+the `logs/` directory. These CSV files (or _traces_) are a recording of the simulation
 consisting of only the state variables we deem necessary for evaluating your design.
 
 ## Evaluating your design
@@ -176,11 +179,11 @@ automatically) to define offline monitors for your controller.
 To evaluate the traces you've captured for your controller, simply run the following
 command:
 ```shell
-$ python3 -m mp1_evaluation <list of log files>
+$ python3 -m mp2_evaluation <list of log files>
 ```
 where `<list of log files>` is a placeholder for all the CSV files you need to evaluate.
 An example (assuming you are saving the files in `logs/` directory) would be:
 ```shell
-$ python3 -m mp1_evaluation logs/*
+$ python3 -m mp2_evaluation logs/*
 ```
 which will evaluate all the files in that directory.

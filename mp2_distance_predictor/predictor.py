@@ -3,8 +3,8 @@
 
 Here, you will design the NN module for distance prediction
 """
-from mp1_distance_predictor.inference_distance import infer_dist
-from mp1_distance_predictor.detect import detect_cars
+from mp2_distance_predictor.inference_distance import infer_dist
+from mp2_distance_predictor.detect import detect_cars
 
 from pathlib import Path
 from keras.models import load_model
@@ -19,7 +19,7 @@ class Predictor:
 
     def initialize(self):
 
-        self.detect_model = load_model('mp1_distance_predictor/model.h5')
+        self.detect_model = load_model('mp2_distance_predictor/yolo_model.h5')
         self.distance_model = self.load_inference_model()
 
     def load_inference_model(self):
@@ -27,13 +27,13 @@ class Predictor:
         WEIGHTS = 'distance_model'
 
         # load json and create model
-        json_file = open('mp1_distance_predictor/distance_model_weights/{}.json'.format(MODEL), 'r')
+        json_file = open('mp2_distance_predictor/distance_model_weights/{}.json'.format(MODEL), 'r')
         loaded_model_json = json_file.read()
         json_file.close()
         loaded_model = model_from_json(loaded_model_json)
 
         # load weights into new model
-        loaded_model.load_weights("mp1_distance_predictor/distance_model_weights/{}.h5".format(WEIGHTS))
+        loaded_model.load_weights("mp2_distance_predictor/distance_model_weights/{}.h5".format(WEIGHTS))
         print("Loaded model from disk")
 
         # evaluate loaded model on test data

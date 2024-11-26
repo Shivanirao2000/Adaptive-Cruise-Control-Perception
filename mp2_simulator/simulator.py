@@ -20,8 +20,8 @@ import carla
 from scipy import signal
 from skimage.transform import resize
 
-from mp1_simulator.misc import *
-from mp1_simulator.render import BirdeyeRender
+from mp2_simulator.misc import *
+from mp2_simulator.render import BirdeyeRender
 
 
 CONFIG = {
