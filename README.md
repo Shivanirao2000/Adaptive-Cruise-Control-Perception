@@ -12,7 +12,7 @@ The video data is already passed into file `predictor.py`. The image at each fra
 <img src="camera_images/dist_25.8_ego_ado.png" title="example1" width="200" height="150"><img src="camera_images/dist_6.3_ego_ado.png" title="example2" width="200" height="150"><img src="camera_images/dist_4.3_ego_ado.png" title="example3" width="200" height="150">
 </p>
 
-The code for visualizing the image is in the file `mp1_simulator/__main__.py` at `line 92`.
+The code for visualizing the image is in the file `mp2_simulator/__main__.py` at `line 92`.
 You could even try to build a new dataset specifically for carla environment.
 
 The basic operation of ACC is as follows: the driver sets a cruising speed reference
@@ -33,12 +33,12 @@ You are given a project with the structure
 csci513-miniproject1b                   # root directory
   ├── Carla.Dockerfile                  # Dockerfile to set up the CARLA simulator
   ├── Makefile                          # Makefile to easily run things
-  ├── mp1_controller
+  ├── mp2_controller
   │  ├── __init__.py
   │  └── controller.py                  # The file you edited in Part A. May need some updates
   ├── camera_images
   │  └── vision_input.png 
-  ├── mp1_distance_predictor
+  ├── mp2_distance_predictor
   │  ├── __init__.py
   │  ├── __main__.py                    # THE FILE YOU NEED TO EDIT
   │  ├── predictor.py                   # THE FILE YOU NEED TO EDIT
@@ -47,7 +47,7 @@ csci513-miniproject1b                   # root directory
   │  ├── distance_model_weights
   │      └── ...                        # Where your trained model weights are stored
   │  └── model.h5
-  ├── mp1_simulator
+  ├── mp2_simulator
   │  ├── __init__.py
   │  ├── __main__.py                    # The test runner
   │  ├── misc.py
@@ -60,7 +60,7 @@ csci513-miniproject1b                   # root directory
 ```
 
 As you can see, most of the files remain the same as in the previous part. The main file
-you need to edit is `mp1_distance_predictor/predictor.py`, which is there the distance
+you need to edit is `mp2_distance_predictor/predictor.py`, which is there the distance
 predictor skeleton is provided. 
 
 In each step of the simulation, the simulator will take the data from the camera sensor
@@ -95,7 +95,7 @@ easily.
 
 ## Training the distance neural network
 You need to train a Neural Network to predict distance to  the ado car.
-We have included a skeleton of a network in `mp1_distance_predictor/__main__.py`. 
+We have included a skeleton of a network in `mp2_distance_predictor/__main__.py`. 
 This pipeline uses the pretrained YOLOv3 model to perform image segmentation, and we only handle
 distance prediction from the provided bounding boxes. In order to train the NN, run
 
@@ -142,7 +142,7 @@ network to handle segmentation.
 1. The camera information doesn't match due to positioning of the simulated camera:
 
    To fix this, play around with the `CAMERA_POSITION` dictionary in
-   `./mp1_simulator/simulator.py` (line 32).
+   `./mp2_simulator/simulator.py` (line 32).
 
 
 ## Running the simulations.

@@ -25,7 +25,7 @@ logger.setLevel(logging.INFO)
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Mini-Project 1b: Adaptive Cruise Control in CARLA",
+        description="Mini-Project 2: Adaptive Cruise Control in CARLA",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
 
@@ -38,7 +38,7 @@ def parse_args() -> argparse.Namespace:
 
     parser.add_argument(
         "--log-dir",
-        help="Directory to store the simulation trace (defaults to 'log/' in the current directory)",
+        help="Directory to store the simulation trace (defaults to 'logs/' in the current directory)",
         type=lambda p: Path(p).absolute(),
         default=Path.cwd() / "logs",
     )
@@ -63,8 +63,8 @@ class TraceRow(NamedTuple):
 
 def observation_to_trace_row(obs: Observation, sim: Simulator) -> TraceRow:
     row = TraceRow(
-        ego_velocity=obs.velocity,
-        target_speed=obs.target_velocity,
+        ego_velocity=obs.ego_velocity,
+        target_speed=obs.desired_speed,
         distance_to_lead=obs.distance_to_lead,
         ado_velocity=sim._get_ado_velocity(),
     )
@@ -100,7 +100,7 @@ def run_episode(
                 "timestep",
                 "time_elapsed",
                 "ego_velocity",
-                "target_speed",
+                "desired_speed",
                 "distance_to_lead",
                 "lead_speed",
             ]

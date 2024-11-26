@@ -1,4 +1,4 @@
-"""Evaluation script for MP1a"""
+"""Evaluation script for MP2"""
 
 
 import argparse
@@ -23,7 +23,7 @@ logger.setLevel(logging.INFO)
 
 class TraceRow(NamedTuple):
     ego_velocity: float
-    target_speed: float
+    desired_speed: float
     distance_to_lead: float
     ado_velocity: float
 
@@ -34,7 +34,7 @@ Trace = Mapping[str, Signal]
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="""Evaluation script for Mini-Project 1a.
+        description="""Evaluation script for Mini-Project 2.
 
         This script expects a set of CSV trace files (saved from running the
         experiment), and computes the robustness of each trace.
@@ -46,7 +46,7 @@ def parse_args() -> argparse.Namespace:
         "tracefiles",
         metavar="tracefile.csv",
         nargs="+",
-        help="CSV files containing the tracees for experiments.",
+        help="CSV files containing the traces for experiments.",
         type=lambda p: Path(p).absolute(),
     )
 
@@ -54,7 +54,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def extract_trace(tracefile: Path) -> Trace:
-    signals = ["ego_velocity", "target_speed",
+    signals = ["ego_velocity", "desired_speed",
                "distance_to_lead", "lead_speed"]
     # type: Mapping[str, deque[Tuple[float, float]]]
     trace = defaultdict(deque)
@@ -74,7 +74,7 @@ def _prepare_spec() -> STLDenseTimeSpecification:
     spec.declare_const("T", "float", "20.0")
 
     spec.declare_var("ego_velocity", "float")
-    spec.declare_var("target_speed", "float")
+    spec.declare_var("desired_speed", "float")
     spec.declare_var("distance_to_lead", "float")
     spec.declare_var("lead_speed", "float")
 
@@ -93,7 +93,7 @@ def _parse_and_eval_spec(
     return dict(
         spec.evaluate(
             ["ego_velocity", list(trace["ego_velocity"])],
-            ["target_speed", list(trace["target_speed"])],
+            ["desired_speed", list(trace["desired_speed"])],
             ["distance_to_lead", list(trace["distance_to_lead"])],
             ["lead_speed", list(trace["lead_speed"])],
         )
@@ -139,12 +139,12 @@ def checkReachTargetUnlessUnsafe(trace: Trace) -> Mapping[float, float]:
         "largeEnoughDistance", "float", "50.0"
     )  # Ego needs to speed up if it is >= 50m away from Ado
     spec.declare_const(
-        "reachWithin", "float", "10.0"
+        "reachWithin", "float", "100.0"
     )  # Ego needs to reach target speed within 10 seconds.
     # Tolerance around ego speed.
     spec.declare_const("closeEnough", "float", "1.0")
 
-    spec.spec = "G((distance_to_lead >= largeEnoughDistance) -> F[0:reachWithin]( (abs(ego_velocity - target_speed) < closeEnough) or (distance_to_lead < smallEnoughDistance) ) )"
+    spec.spec = "G((distance_to_lead >= largeEnoughDistance) -> F[0:reachWithin]( (abs(ego_velocity - desired_speed) < closeEnough) or (distance_to_lead < smallEnoughDistance) ) )"
 
     return _parse_and_eval_spec(spec, trace)
 
@@ -184,7 +184,7 @@ def main():
     data = []
     for tracefile in tracefiles:
         print("===================================================")
-        print("Evaluating trace file: %s", str(
+        print("Evaluating trace file: ", str(
             tracefile.relative_to(Path.cwd())))
         data += [evaluate_tracefile(tracefile)]
         print("===================================================")

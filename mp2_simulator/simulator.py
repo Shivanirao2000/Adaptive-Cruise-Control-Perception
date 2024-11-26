@@ -49,8 +49,9 @@ CAMERA_POSITION = {
 
 
 class Observation(NamedTuple):
-    velocity: float
-    target_velocity: float
+
+    ego_velocity: float
+    desired_speed: float
     distance_to_lead: float
 
 
@@ -99,7 +100,7 @@ class Simulator:
         print("connecting to Carla server...")
         self.client = carla.Client("127.0.0.1", self.server_port)
         self.client.set_timeout(10.0)
-        self.world = self.client.load_world("Town06")
+        self.world = self.client.load_world(self.config["town"])
         print("Carla server connected!")
 
         # Set weather
@@ -430,9 +431,9 @@ class Simulator:
         speed = self._get_ego_velocity()
 
         return Observation(
-                velocity=speed,
+                ego_velocity=speed,
                 distance_to_lead=distance_to_ado,
-                target_velocity=self.config["desired_speed"],
+                desired_speed=self.config["desired_speed"],
             ), self.camera_img
 
 

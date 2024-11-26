@@ -50,10 +50,10 @@ def main():
 
 	# ----------- save model and weights ----------- #
 	model_json = model.to_json()
-	with open("mp1_distance_predictor/distance_model_weights/{}.json".format(modelname), "w+") as json_file:
-	    json_file.write(model_json)
-
-	model.save_weights("mp1_distance_predictor/distance_model_weights/{}.h5".format(modelname))
+	with open("mp2_distance_predictor/distance_model_weights/{}.json".format(modelname), "w+") as json_file:
+		json_file.write(model_json)
+		
+	model.save_weights("mp2_distance_predictor/distance_model_weights/{}.h5".format(modelname))
 	print("Saved model to disk")
 
 if __name__ == '__main__':
