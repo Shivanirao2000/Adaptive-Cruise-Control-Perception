@@ -75,10 +75,10 @@ First, get the template for the project:
 ```shell
 $ cd ~
 $ cp /project/jdeshmuk_786/csci513-miniproject2.zip .
-$ unzip csci513-miniproject1.zip
+$ unzip csci513-miniproject2.zip
 ```
 
-This will create a `csci513-miniproject1` directory in your home directory.
+This will create a `csci513-miniproject2` directory in your home directory.
 You can use the file transfer methods described in the linked guides above to update the controller in this directory with your code as needed.
 
 ### Acquire a compute node
@@ -122,7 +122,7 @@ $ pip install -U carla==0.9.15
 ```
 
 ```shell
-$ cd ~/csci513-miniproject1
+$ cd ~/csci513-miniproject2
 $ python3 -m pip install -U -e .
 ```
 

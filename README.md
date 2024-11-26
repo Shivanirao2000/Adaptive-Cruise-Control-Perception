@@ -102,8 +102,12 @@ easily.
 You need to train a Neural Network to predict distance to  the ado car.
 We have included a skeleton of a network in `mp2_distance_predictor/__main__.py`. 
 This pipeline uses the pretrained YOLOv3 model to perform image segmentation, and we only handle
-distance prediction from the provided bounding boxes. In order to train the NN, run
+distance prediction from the provided bounding boxes. 
 
+Note: In lines 54 and 57, if you are working on the HPC, add the entire path (you can get this by using the 'pwd' command)
+so it should look like "/home1/<username>/csci513-miniproject2/mp2_distance_predictor/distance_model_weights/{}.json" and similarly for the .h5 file.
+
+In order to train the NN, run
 ```shell
 $ python -m mp2_distance_predictor
 ```
@@ -148,6 +152,9 @@ We have included a skeleton pipeline in `mp2_distance_predictor/check_lane.py`.
 You can use the pretrained YOLOv3 model to perform image segmentation.
 Check `mp2_distance_predictor/check_lane.py` for more details.
 You can change the `mp2_distance_predictor/check_lane.py` however you want.
+
+Note: As earlier, if you are working on the HPC, edit the path to the .json and .h5 files to include the whole paths so that they look like: 
+"/home1/<username>/csci513-miniproject2/mp2_distance_predictor/carlane_model_weights/{}.json" and "/home1/<username>/csci513-miniproject2/mp2_distance_predictor/carlane_model_weights/{}.h5"
 
 In order to train the lane check NN, run
 
