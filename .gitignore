@@ -2,6 +2,8 @@
 *.sif
 
 mp2_distance_predictor/yolo_model.h5
+mp2_distance_predictor/carlane_model_weights/*
+mp2_distance_predictor/distance_model_weights/*
 
 
 # Ignore log directory
