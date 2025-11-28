@@ -48,26 +48,26 @@ def decode_netout(netout, anchors, obj_thresh, net_h, net_w):
 	nb_class = netout.shape[-1] - 5
 	boxes = []
 	netout[..., :2]  = _sigmoid(netout[..., :2])
-	netout[..., 4:]  = _sigmoid(netout[..., 4:])
-	netout[..., 5:]  = netout[..., 4][..., np.newaxis] * netout[..., 5:]
+	netout[..., 4]   = _sigmoid(netout[..., 4])
+	netout[..., 5:]  = netout[..., 4][..., np.newaxis] * _sigmoid(netout[..., 5:])
 	netout[..., 5:] *= netout[..., 5:] > obj_thresh
 
-	for i in range(grid_h*grid_w):
-		row = i / grid_w
+	for i in range(grid_h * grid_w):
+		row = i // grid_w
 		col = i % grid_w
 		for b in range(nb_box):
 			# 4th element is objectness score
-			objectness = netout[int(row)][int(col)][b][4]
+			objectness = netout[row][col][b][4]
 			if(objectness.all() <= obj_thresh): continue
 			# first 4 elements are x, y, w, and h
-			x, y, w, h = netout[int(row)][int(col)][b][:4]
+			x, y, w, h = netout[row][col][b][:4]
 			x = (col + x) / grid_w # center position, unit: image width
 			y = (row + y) / grid_h # center position, unit: image height
 			w = anchors[2 * b + 0] * np.exp(w) / net_w # unit: image width
 			h = anchors[2 * b + 1] * np.exp(h) / net_h # unit: image height
 			# last elements are class probabilities
-			classes = netout[int(row)][col][b][5:]
-			box = BoundBox(x-w/2, y-h/2, x+w/2, y+h/2, objectness, classes)
+			classes = netout[row][col][b][5:]
+			box = BoundBox(x - w/2, y - h/2, x + w/2, y + h/2, objectness, classes)
 			boxes.append(box)
 	return boxes
 
@@ -118,22 +118,6 @@ def do_nms(boxes, nms_thresh):
 				index_j = sorted_indices[j]
 				if bbox_iou(boxes[index_i], boxes[index_j]) >= nms_thresh:
 					boxes[index_j].classes[c] = 0
-
-# load and prepare an image
-def load_image_pixels(filename, shape):
-	# load the image to get its shape
-	image = load_img(filename)
-	width, height = image.size
-	# load the image with the required size
-	image = load_img(filename, target_size=shape)
-	# convert to numpy array
-	image = img_to_array(image)
-	# scale pixel values to [0, 1]
-	image = image.astype('float32')
-	image /= 255.0
-	# add a dimension so that we have one sample
-	image = expand_dims(image, 0)
-	return image, width, height
 
 def process_image(numpy_image, shape):
 	image_size = numpy_image.shape
@@ -191,17 +175,17 @@ def draw_boxes(filename, v_boxes, v_labels, v_scores):
 	pyplot.show()
 
 
-def detect_cars(model, photo_filename='camera_images/dist_6.3_ego_ado.png'):
-	# load yolov3 model
-
+def detect_cars(model, image):
 	# define the expected input shape for the model
 	input_w, input_h = 416, 416  # related to the training dataset.
 
-	# load and prepare image
-	if not os.path.exists(photo_filename):
-		print("No image saved yet")
-		return None
-	image, image_w, image_h = load_image_pixels(photo_filename, (input_w, input_h))
+	# resize and scale the image	
+	image_w, image_h = image.size
+	image = image.resize((input_w, input_h))
+	image = img_to_array(image)
+	image = image.astype('float32')
+	image /= 255.0
+	image = expand_dims(image, 0)  # add a dimension so that we have one sample
 
 	# make prediction
 	yhat = model.predict(image)
@@ -232,9 +216,6 @@ def detect_cars(model, photo_filename='camera_images/dist_6.3_ego_ado.png'):
 			print("object detected: ", v_labels[i], v_scores[i])
 		# draw what we found
 		# draw_boxes(photo_filename, v_boxes, v_labels, v_scores)
-		return [[ x1,y1, x2, y2]] # note the order here, accord with dist inference
+		return [[x1, y1, x2, y2]] # note the order here, accord with dist inference
 	else:
 		return None
-
-if __name__ == '__main__':
-	detect_cars()

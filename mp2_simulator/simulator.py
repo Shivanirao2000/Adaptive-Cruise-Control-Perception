@@ -1,7 +1,5 @@
+import cv2
 import random
-from collections import deque
-from typing import NamedTuple, Optional, Tuple
-
 
 import glob
 import os
@@ -14,10 +12,13 @@ try:
 except IndexError:
     pass
 
+from collections import deque
+from enum import Enum
+from typing import NamedTuple, Optional, Tuple
+
 import carla
-
-
-from scipy import signal
+import numpy as np
+import pygame
 from skimage.transform import resize
 
 from mp2_simulator.misc import *
@@ -35,21 +36,20 @@ CONFIG = {
     "town": "Town06",  # which town to simulate
     "obs_range": 50,  # observation range (meter)
     "d_behind": 12,  # distance behind the ego vehicle (meter)
-    "desired_speed": 10,  # desired speed (m/s)
+    "desired_speed": 20,  # desired speed (m/s)
     "distance_threshold": 4,  # distance threshold (meters)
-    "ado_sawtooth_width": 0.5,
-    "ado_sawtooth_period": 10,  # seconds
     "render": True,
+    "initial_ego_state" : None,
+    "initial_lead_state": None
 }
 
-CAMERA_POSITION = {
-    "x": 0.8,
-    "z": 1.7,
-}
+
+class Mode(Enum):
+    CRUISING = 0
+    FOLLOWING = 1
 
 
 class Observation(NamedTuple):
-
     ego_velocity: float
     desired_speed: float
     distance_to_lead: float
@@ -62,25 +62,10 @@ def distance_between_transforms(p1: carla.Transform, p2: carla.Transform) -> flo
 
     p2_pos = np.array([p2.location.x, p2.location.y], dtype=np.float64)
 
-    return norm(p2_pos - p1_pos)
-
-
-def create_ado_sawtooth(
-    max_timesteps: int,
-    dt: float,
-    *,
-    time_period: float = 10.0,  # seconds
-    rise_width: float = 0.5,  # [0, 1]
-) -> np.ndarray:
-    t = np.linspace(0, max_timesteps * dt, max_timesteps)
-    # Frequency
-    freq = 1 / time_period
-    # Width of the rise window
-    width = rise_width
-    # We want to offset so that we start at 0
-    offset = (time_period / 2) * width
-    f = signal.sawtooth(freq * 2 * np.pi * (t + offset), width)
-    return f
+    if abs(p2_pos[1]-p1_pos[1]) >= 2:
+        return float('inf')
+    else:
+        return norm(p2_pos - p1_pos)
 
 
 class Simulator:
@@ -90,6 +75,8 @@ class Simulator:
     """
 
     def __init__(self, **config):
+        self.camera_buffer = []
+
         self.config = CONFIG
         self.config.update(config)
 
@@ -105,24 +92,6 @@ class Simulator:
 
         # Set weather
         self.world.set_weather(carla.WeatherParameters.ClearNoon)
-
-        # Get spawn points
-        self.ego_vehicle_spawn_point = carla.Transform(
-            carla.Location(x=584.882446, y=-20.577578, z=0.300000),
-            carla.Rotation(pitch=0.000000, yaw=179.857498, roll=0.000000),
-        )
-        self.ado_vehicle_spawn_point = carla.Transform(
-            carla.Location(x=584.882446 - 20, y=-20.577578, z=0.300000),  # was - 100
-            carla.Rotation(pitch=0.000000, yaw=179.857498, roll=0.000000),
-        )
-
-        # Create some behavior for the ado
-        # self.ado_acc_control_signal = create_ado_sawtooth(
-        #     self.config["max_timesteps"],
-        #     self.dt,
-        #     rise_width=self.config["ado_sawtooth_width"],
-        #     time_period=self.config["ado_sawtooth_period"],
-        # )
 
         # Create the ego vehicle blueprint
         self.ego_bp = self._create_vehicle_blueprint(
@@ -142,10 +111,9 @@ class Simulator:
 
         # Camera sensor
         self.obs_size = 600
-        self.camera_img = np.zeros((self.obs_size, self.obs_size, 3), dtype=np.uint8)
-        self.camera_trans = carla.Transform(
-            carla.Location(x=CAMERA_POSITION["x"], z=CAMERA_POSITION["z"])
-        )
+        self.camera_img = np.zeros(
+            (self.obs_size, self.obs_size, 3), dtype=np.uint8)
+        self.camera_trans = carla.Transform(carla.Location(x=0.8, z=1.7))
         self.camera_bp = self.world.get_blueprint_library().find("sensor.camera.rgb")
         # Modify the attributes of the blueprint to set image resolution and field of view.
         self.camera_bp.set_attribute("image_size_x", str(self.obs_size))
@@ -166,6 +134,24 @@ class Simulator:
 
         # Initialize the renderer
         self._init_renderer()
+
+    def set_spawn_points(self, initial_ego_state, initial_lead_state):
+        initial_ego_state = initial_ego_state
+        ego_location = initial_ego_state["position"]
+        ego_yaw = initial_ego_state["yaw"]
+
+        initial_lead_state = initial_lead_state
+        lead_location = initial_lead_state["position"]
+        lead_yaw = initial_lead_state["yaw"]
+
+        self.ego_vehicle_spawn_point = carla.Transform(
+            carla.Location(x=ego_location['x'], y=-ego_location['y'], z=ego_location['z']),
+            carla.Rotation(pitch=0.000000, yaw=ego_yaw + 180, roll=0.000000),
+        )
+        self.ado_vehicle_spawn_point = carla.Transform(
+            carla.Location(x=lead_location['x'], y=-lead_location['y'], z=lead_location['z']),
+            carla.Rotation(pitch=0.000000, yaw=lead_yaw + 180, roll=0.000000),
+        )
 
     def _create_vehicle_blueprint(self, actor_filter, color=None):
         """Create the blueprint for a specific actor type.
@@ -188,13 +174,11 @@ class Simulator:
 
     def _clear_all_actors(self):
         """Clear specific actors."""
-        # [
-        #     "sensor.other.collision",
-        #     "sensor.camera.rgb",
-        #     "vehicle.*",
-        #     "controller.ai.walker",
-        #     "walker.*",
-        # ]
+       
+        if self.collision_sensor is not None:
+            self.collision_sensor.stop()
+            self.collision_sensor.destroy()
+            self.collision_sensor = None
 
         if self.camera_sensor is not None:
             self.camera_sensor.stop()
@@ -238,7 +222,22 @@ class Simulator:
             self.display = None
             self.birdeye_render = None
 
-    def reset(self) -> Tuple[Observation, np.ndarray]:
+    def dump_video(self, filename):
+        fourcc = cv2.VideoWriter_fourcc(*'mp4v')  # Codec for MP4
+        fps = int(1. / self.config['dt'])
+        frame_width = self.camera_buffer[0].shape[1]
+        frame_height = self.camera_buffer[0].shape[0]
+        frame_size = (frame_width, frame_height)
+
+        video_writer = cv2.VideoWriter(filename, fourcc, fps, frame_size)
+
+        for frame in self.camera_buffer:
+            video_writer.write(frame)
+        video_writer.release()
+
+        self.camera_buffer = []
+
+    def reset(self) -> Observation:
         # Delete sensors, vehicles and walkers
         self._clear_all_actors()
 
@@ -255,7 +254,6 @@ class Simulator:
 
         # Spawn ego car
         self._try_spawn_ego_vehicle_at(self.ego_vehicle_spawn_point)
-        assert self.ego is not None
 
         # Add collision sensor
         self.collision_sensor = self.world.spawn_actor(
@@ -313,11 +311,11 @@ class Simulator:
         if vehicle is not None:
             vehicle.set_transform(transform)
             self.ego = vehicle
-            print("Using Ego Vehicle ID: ", self.ego.id)
+            print("Using Ego Vehicle ID: ", self.ego)
             return True
 
         return False
-
+    
     def _try_spawn_ado_vehicle_at(self, transform):
         """Try to spawn the ado vehicle at specific transform.
         Args:
@@ -334,7 +332,7 @@ class Simulator:
         if vehicle is not None:
             vehicle.set_transform(transform)
             self.ado = vehicle
-            print("Using Ado Vehicle ID: ", self.ado.id)
+            print("Using Ado Vehicle ID: ", self.ado)
             return True
 
         return False
@@ -353,33 +351,37 @@ class Simulator:
             throttle=float(throttle), brake=float(brake))
         return act
 
-    def _get_sawtooth_control(self) -> carla.VehicleControl:
-        acc = self.ado_acc_control_signal[self.time_step] * 10
+    def _set_ado_control(self, ado_actions):
+        self.ado_throttle = []
+        self.ado_brake = []
+        self.ado_steer = []
 
-        return self._get_control(acc)
+        for action in ado_actions:
+            self.ado_throttle.append(action['throttle'])
+            self.ado_brake.append(action['brake'])
+            self.ado_steer.append(action['steer'])
 
-    def _set_sawtooth_control(self, ado_sawtooth_period, ado_sawtooth_width):
-        self.ado_acc_control_signal = create_ado_sawtooth(
-            self.config["max_timesteps"],
-            self.dt,
-            rise_width=ado_sawtooth_width,
-            time_period=ado_sawtooth_period,
-        )
+    def _get_ado_control(self) -> carla.VehicleControl:
+        throttle = self.ado_throttle[self.time_step]
+        brake = self.ado_brake[self.time_step]
+        steer = self.ado_steer[self.time_step]
+
+        # Apply control
+        act = carla.VehicleControl(
+            throttle=float(throttle), brake=float(brake), steer=float(steer))
+        return act
 
     @property
     def completed(self) -> bool:
         return self.time_step >= self.config["max_timesteps"] or self.collided_event
 
     def step(self, acc: float) -> Tuple[Observation, np.ndarray]:
-        assert self.ego is not None
-        assert self.ado is not None
-
         acc = np.clip(acc, -10.0, 10.0)
         act = self._get_control(acc)
         self.ego.apply_control(act)
 
         # ado actions
-        self.ado.apply_control(self._get_sawtooth_control())
+        self.ado.apply_control(self._get_ado_control())
 
         self.world.tick()
 
@@ -391,13 +393,8 @@ class Simulator:
 
     def _get_obs(self) -> Tuple[Observation, np.ndarray]:
         """Get the observations."""
-        assert self.ego is not None
-        assert self.ado is not None
-
         ## Birdeye rendering
         if self.render:
-            assert self.birdeye_render is not None
-            assert self.display is not None
             self.birdeye_render.vehicle_polygons = self.vehicle_polygons
 
             # birdeye view with roadmap and actors
@@ -421,6 +418,8 @@ class Simulator:
             # Display on pygame
             pygame.display.flip()
 
+        self.camera_buffer.append(self.camera_img.copy())
+
         # Get state observation
         ego_trans = self.ego.get_transform()
         ado_trans = self.ado.get_transform()
@@ -432,7 +431,7 @@ class Simulator:
 
         return Observation(
                 ego_velocity=speed,
-                distance_to_lead=distance_to_ado,
+                distance_to_lead=None,
                 desired_speed=self.config["desired_speed"],
             ), self.camera_img
 
@@ -450,7 +449,7 @@ class Simulator:
             trans = actor.get_transform()
             x = trans.location.x
             y = trans.location.y
-            yaw = trans.rotation.yaw / 180 * np.pi  # type: ignore
+            yaw = trans.rotation.yaw / 180 * np.pi
             # Get length and width
             bb = actor.bounding_box
             l = bb.extent.x
@@ -459,7 +458,8 @@ class Simulator:
             poly_local = np.array(
                 [[l, w], [l, -w], [-l, -w], [-l, w]]).transpose()
             # Get rotation matrix to transform to global coordinate
-            R = np.array([[np.cos(yaw), -np.sin(yaw)], [np.sin(yaw), np.cos(yaw)]])
+            R = np.array([[np.cos(yaw), -np.sin(yaw)],
+                         [np.sin(yaw), np.cos(yaw)]])
             # Get global bounding box polygon
             poly = np.matmul(R, poly_local).transpose() + \
                 np.repeat([[x, y]], 4, axis=0)
@@ -467,17 +467,13 @@ class Simulator:
         return actor_poly_dict
 
     def _get_ado_velocity(self) -> float:
-        assert self.ado is not None
-
         velocity = self.ado.get_velocity()
-        magnitude = np.sqrt(velocity.x ** 2 + velocity.y ** 2)  # type: ignore
+        magnitude = np.sqrt(velocity.x ** 2 + velocity.y ** 2)
 
         return magnitude
 
     def _get_ego_velocity(self) -> float:
-        assert self.ego is not None
-
         velocity = self.ego.get_velocity()
-        magnitude = np.sqrt(velocity.x ** 2 + velocity.y ** 2)  # type: ignore
+        magnitude = np.sqrt(velocity.x ** 2 + velocity.y ** 2)
 
         return magnitude
