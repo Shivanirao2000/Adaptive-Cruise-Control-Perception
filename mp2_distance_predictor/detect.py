@@ -58,7 +58,7 @@ def decode_netout(netout, anchors, obj_thresh, net_h, net_w):
 		for b in range(nb_box):
 			# 4th element is objectness score
 			objectness = netout[row][col][b][4]
-			if(objectness.all() <= obj_thresh): continue
+			if (objectness <= obj_thresh): continue
 			# first 4 elements are x, y, w, and h
 			x, y, w, h = netout[row][col][b][:4]
 			x = (col + x) / grid_w # center position, unit: image width
@@ -148,9 +148,9 @@ def get_boxes(boxes, labels, thresh):
 	return v_boxes, v_labels, v_scores
 
 # draw all results
-def draw_boxes(filename, v_boxes, v_labels, v_scores):
+def draw_boxes(image, v_boxes, v_labels, v_scores):
 	# load the image
-	data = pyplot.imread(filename)
+	data = np.array(image)
 	# plot the image
 	pyplot.imshow(data, interpolation='nearest')
 	# get the context for drawing boxes
@@ -181,14 +181,14 @@ def detect_cars(model, image):
 
 	# resize and scale the image	
 	image_w, image_h = image.size
-	image = image.resize((input_w, input_h))
-	image = img_to_array(image)
-	image = image.astype('float32')
-	image /= 255.0
-	image = expand_dims(image, 0)  # add a dimension so that we have one sample
+	image_resized = image.resize((input_w, input_h))
+	image_resized = img_to_array(image_resized)
+	image_resized = image_resized.astype('float32')
+	image_resized /= 255.0
+	image_resized = expand_dims(image_resized, 0)  # add a dimension so that we have one sample
 
 	# make prediction
-	yhat = model.predict(image)
+	yhat = model.predict(image_resized)
 	# summarize the shape of the list of arrays
 	# print([a.shape for a in yhat])
 	# define the anchors
@@ -212,10 +212,10 @@ def detect_cars(model, image):
 		box = v_boxes[0]
 		y1, x1, y2, x2 = box.ymin, box.xmin, box.ymax, box.xmax
 		# summarize what we found
-		for i in range(len(v_boxes)):
-			print("object detected: ", v_labels[i], v_scores[i])
+		# for i in range(len(v_boxes)):
+		# 	print("object detected: ", v_labels[i], v_scores[i])
 		# draw what we found
-		# draw_boxes(photo_filename, v_boxes, v_labels, v_scores)
+		draw_boxes(image, v_boxes, v_labels, v_scores)
 		return [[x1, y1, x2, y2]] # note the order here, accord with dist inference
 	else:
 		return None
