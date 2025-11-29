@@ -1,3 +1,5 @@
+import numpy as np
+
 from keras.models import load_model
 from mp2_distance_predictor.detect import detect_cars
 
@@ -12,5 +14,5 @@ class DistancePredictor:
 
         dist = float('inf')
         if car_bounding_box is not None:
-            dist = self.distance_model(car_bounding_box)
+            dist = self.distance_model(np.array(car_bounding_box))[0, 0].numpy()
         return dist

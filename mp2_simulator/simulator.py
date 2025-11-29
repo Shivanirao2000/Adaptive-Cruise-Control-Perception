@@ -431,7 +431,7 @@ class Simulator:
 
         return Observation(
                 ego_velocity=speed,
-                distance_to_lead=None,
+                distance_to_lead=distance_to_ado,
                 desired_speed=self.config["desired_speed"],
             ), self.camera_img
 

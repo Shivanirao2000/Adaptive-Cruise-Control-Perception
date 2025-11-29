@@ -99,12 +99,17 @@ def run_episode(
             estimate_dist = dist_predictor.predict(img_pil)  # here updated, was img
         else:
             estimate_dist = float('inf')
-
-        obs.distance_to_lead = estimate_dist
-        action, mode = controller.run_step(obs)
+        
+        updated_obs = Observation(
+            ego_velocity=obs.ego_velocity,
+            distance_to_lead=estimate_dist,
+            desired_speed=obs.desired_speed,
+        )
+        print(estimate_dist, obs.distance_to_lead)
+        action, mode = controller.run_step(updated_obs)
         obs, img = sim.step(action)
 
-        trace.append(observation_to_trace_row(row, sim, mode))
+        trace.append(observation_to_trace_row(obs, sim, mode))
 
         if sim.completed:
             break
@@ -163,8 +168,8 @@ def main():
         render=args.render,
     )
 
-    dist_predictor = DistancePredictor()
-    car_lane_predictor = InLanePredictor()
+    dist_predictor = DistancePredictor('mp2_distance_predictor/yolo.h5', 'mp2_distance_predictor/distance_model.h5')
+    car_lane_predictor = InLanePredictor('mp2_distance_predictor/yolo.h5', 'mp2_distance_predictor/in_lane_model.h5')
     for test_file in test_files:
         with open(test_file, "r") as file:
             scenario_data = json.load(file)

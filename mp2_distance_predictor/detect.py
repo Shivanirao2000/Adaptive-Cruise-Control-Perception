@@ -58,7 +58,8 @@ def decode_netout(netout, anchors, obj_thresh, net_h, net_w):
 		for b in range(nb_box):
 			# 4th element is objectness score
 			objectness = netout[row][col][b][4]
-			if (objectness <= obj_thresh): continue
+			if (objectness <= obj_thresh):
+                            continue
 			# first 4 elements are x, y, w, and h
 			x, y, w, h = netout[row][col][b][:4]
 			x = (col + x) / grid_w # center position, unit: image width
@@ -69,6 +70,7 @@ def decode_netout(netout, anchors, obj_thresh, net_h, net_w):
 			classes = netout[row][col][b][5:]
 			box = BoundBox(x - w/2, y - h/2, x + w/2, y + h/2, objectness, classes)
 			boxes.append(box)
+			#print(row, col, b, box)
 	return boxes
 
 def correct_yolo_boxes(boxes, image_h, image_w, net_h, net_w):
@@ -135,12 +137,14 @@ def process_image(numpy_image, shape):
 # get all of the results above a threshold
 def get_boxes(boxes, labels, thresh):
 	v_boxes, v_labels, v_scores = list(), list(), list()
+	if len(boxes) > 0:
+		max_conf = max(box.classes[2] for box in boxes)
 	# enumerate all boxes
 	for box in boxes:
 		# enumerate all possible labels
 		for i in range(len(labels)):
 			# check if the threshold for this label is high enough
-			if box.classes[i] > thresh:
+			if i == 2 and box.classes[i] > max_conf - 0.001:
 				v_boxes.append(box)
 				v_labels.append(labels[i])
 				v_scores.append(box.classes[i]*100)
@@ -188,7 +192,7 @@ def detect_cars(model, image):
 	image_resized = expand_dims(image_resized, 0)  # add a dimension so that we have one sample
 
 	# make prediction
-	yhat = model.predict(image_resized)
+	yhat = model.predict(image, verbose=0)
 	# summarize the shape of the list of arrays
 	# print([a.shape for a in yhat])
 	# define the anchors
