@@ -192,7 +192,7 @@ def detect_cars(model, image):
 	image_resized = expand_dims(image_resized, 0)  # add a dimension so that we have one sample
 
 	# make prediction
-	yhat = model.predict(image, verbose=0)
+	yhat = model.predict(image_resized, verbose=0)
 	# summarize the shape of the list of arrays
 	# print([a.shape for a in yhat])
 	# define the anchors

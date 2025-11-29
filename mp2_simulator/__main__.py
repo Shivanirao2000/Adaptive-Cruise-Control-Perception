@@ -95,8 +95,9 @@ def run_episode(
     trace.append(observation_to_trace_row(obs, sim, Mode.CRUISING))
     while True:
         img_pil = Image.fromarray(img)  # Predictors expect PIL images
-        if car_lane_predictor.predict(img_pil):
-            estimate_dist = dist_predictor.predict(img_pil)  # here updated, was img
+        in_lane, bounding_box = car_lane_predictor.predict(img_pil)
+        if in_lane:
+            estimate_dist = dist_predictor.predict(bounding_box)  # here updated, was img
         else:
             estimate_dist = float('inf')
         
@@ -105,7 +106,7 @@ def run_episode(
             distance_to_lead=estimate_dist,
             desired_speed=obs.desired_speed,
         )
-        print(estimate_dist, obs.distance_to_lead)
+        #print(estimate_dist, obs.distance_to_lead)
         action, mode = controller.run_step(updated_obs)
         obs, img = sim.step(action)
 
@@ -168,7 +169,7 @@ def main():
         render=args.render,
     )
 
-    dist_predictor = DistancePredictor('mp2_distance_predictor/yolo.h5', 'mp2_distance_predictor/distance_model.h5')
+    dist_predictor = DistancePredictor('mp2_distance_predictor/distance_model.h5')
     car_lane_predictor = InLanePredictor('mp2_distance_predictor/yolo.h5', 'mp2_distance_predictor/in_lane_model.h5')
     for test_file in test_files:
         with open(test_file, "r") as file:

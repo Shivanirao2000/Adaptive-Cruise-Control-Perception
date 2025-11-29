@@ -18,4 +18,4 @@ class InLanePredictor:
         in_lane = False
         if car_bounding_box is not None and self.in_lane_model(np.array(car_bounding_box))[0, 0].numpy() > self.THRESHOLD:
             in_lane = True
-        return in_lane
+        return in_lane, car_bounding_box
