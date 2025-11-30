@@ -15,20 +15,15 @@ def main():
 	y = np.isfinite(df['distance']).values
 
 	# ----------- create model ----------- #
-    ### Do your magic!
-	
-    # This model takes in a bounding box of a car [[xmin, ymin, xmax, ymax]] and returns the 
-    # distance to the car. Simple models will perform well for this problem, but the below 
-    # single layer perceptron is too small to perform well. See the keras documentation 
-    # https://keras.io/api/layers/ for adding more layers. 
+	# This model takes in a bounding box of a car [[xmin, ymin, xmax, ymax]] and
+	# returns the probability of the car being in ego lane. Simple models will perform well
+	# for this problem, but the below single layer perceptron is too small to
+	# perform well. See the keras documentation https://keras.io/api/layers/ for adding
+	# more layers. 
 	model = Sequential()
-	model.add(keras.layers.BatchNormalization())
-	model.add(Dense(4, input_dim=4, kernel_initializer='normal', activation='relu'))
-	model.add(keras.layers.BatchNormalization())
-	model.add(Dense(4, input_dim=4, kernel_initializer='normal', activation='relu'))
-	model.add(keras.layers.BatchNormalization())
 	model.add(Dense(1, input_dim=4, kernel_initializer='normal', activation='sigmoid'))
 
+	# Define your model architecture here
 
 	opt = keras.optimizers.Adam(learning_rate=0.001)
 	model.compile(loss='binary_crossentropy', optimizer=opt, metrics=['accuracy'])

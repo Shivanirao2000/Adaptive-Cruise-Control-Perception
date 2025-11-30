@@ -15,21 +15,15 @@ def main():
 	X = np.array([eval(bbox_str)[0] for bbox_str in df['bbox']])
 	y = df[['distance']].values
 
-	# ----------- create model ----------- #
-    ### Do your magic!
-	
+	# ----------- create model ----------- #	
     # This model takes in a bounding box of a car [[xmin, ymin, xmax, ymax]] and returns the 
     # distance to the car. Simple models will perform well for this problem, but the below 
     # single layer perceptron is too small to perform well. See the keras documentation 
     # https://keras.io/api/layers/ for adding more layers. 
 	model = Sequential()
-	model.add(keras.layers.BatchNormalization())
-	model.add(Dense(8, input_dim=4, kernel_initializer='normal', activation='relu'))
-	model.add(keras.layers.BatchNormalization())
-	model.add(Dense(8, input_dim=8, kernel_initializer='normal', activation='relu'))
-	model.add(keras.layers.BatchNormalization())
-	model.add(Dense(1, input_dim=8, kernel_initializer='normal', activation='linear'))
+	model.add(Dense(1, input_dim=4, kernel_initializer='normal', activation='relu'))
 
+	# Define your model architecture here
 
 	opt = keras.optimizers.Adam(learning_rate=0.001)
 	model.compile(loss='mean_squared_error', optimizer=opt)
