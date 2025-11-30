@@ -29,7 +29,7 @@ In the rest of the document, we will assume the following convention:
 - In code blocks, lines that start with `#` are either outputs or comments.
 - Output code in `<...>` are placeholders. In output lines that start with `#` just refers to text we don't necessarily care about.
 
-## Initial Setup:
+## Initial Setup
 
 Before you can run the experiments, you will have to setup the environment for the HPC.
 
@@ -38,7 +38,6 @@ Before you can run the experiments, you will have to setup the environment for t
 Run the following in the shell:
 
 ```shell
-$ module purge
 $ module load conda
 $ conda init bash
 $ conda config --set auto_activate_base false # This will prevent the base environment from being loaded
@@ -48,9 +47,7 @@ $ source ~/.bashrc
 This will load the [Anaconda](https://docs.conda.io/en/latest/) module. So, you will have to create your own environment:
 
 ```shell
-$ conda activate base
-$ conda create -n carla python=3.8 conda -c conda-forge
-$ ~/.conda/envs/carla/condabin/conda init bash # Singularity env is unable to load the conda installed on HPC. This changes it to the conda installed in the carla environment
+$ conda create -n carla python=3.10 conda -c conda-forge
 ```
 
 This will create the `carla` environment with Python 3.8. To use this environment, run:
@@ -63,18 +60,16 @@ To verify that you have the correct environment loaded, make sure the command li
 
 ```shell
 $ python --version
-# Python 3.8.<*>
+# Python 3.10.<*>
 $ which python
 # ~/.conda/envs/carla/bin/python
 ```
 
 ### Code transfer
 
-First, get the template for the project:
+Transfer Mini project 2 archive to you home directory and unpack it
 
 ```shell
-$ cd ~
-$ cp /project/jdeshmuk_786/csci513-miniproject2.zip .
 $ unzip csci513-miniproject2.zip
 ```
 
@@ -98,79 +93,35 @@ Run the command `nvidia-smi` to ensure the GPU drivers were loaded properly:
 $ nvidia-smi
 ```
 
+Load necessary dependencies
+
+```shell
+$ module load apptainer
+$ module load cuda
+$ module load cudnn
+$ export XLA_FLAGS="--xla_gpu_cuda_data_dir=$CUDA_HOME"
+```
+
 ### Carla setup
 
-```shell
-$ module load conda
-$ source ~/.bash_profile
-$ conda activate carla
-```
-
-We will be using [`Singularity`](https://docs.sylabs.io/guides/3.7/user-guide/index.html) to run CARLA within a container.
-Now, launch the singularity container:
-
-```shell
-$ singularity exec --nv /project/jdeshmuk_786/carla-0.9.15_4.11.sif bash
-```
-
-When you run this, your prompt should change to `Apptainer>`. Then, run the following to install the required Python library.
+Activate carla environment
 
 ```shell
 $ source ~/.bashrc
-$ conda activate carla # The prompt should change to show that the carla env is activated
-$ pip install -U carla==0.9.15
+$ conda activate carla
 ```
+
+Install dependencies
 
 ```shell
 $ cd ~/csci513-miniproject2
 $ python3 -m pip install -U -e .
 ```
 
-Now, we will try to run Carla and verify that it works.
-Run the following while still inside the Singularity container:
+This time we will run a carla server inside the singularity container while stains outside of it
 
 ```shell
-$ cd /home/carla/ # This will change directories to the specified one
-$ bash ./CarlaUE4.sh -nosound -vulkan -RenderOffScreen & # The & is required
-# chmod: changing permissions of '/home/carla/CarlaUE4/Binaries/Linux/CarlaUE4-Linux-Shipping': Read-only file system
-# 4.26.2-0+++UE4+Release-4.26 522 0
-# Disabling core dumps.
-
-# Hit ENTER here and the prompt will reappear. If it doesnt, make sure that you put in the &
-$ cd PythonAPI/util
-$ python3 test_connection.py
-# CARLA 0.9.15 connected at 127.0.0.1:2000.
+$ singularity exec --nv /project/jdeshmuk_786/carla-0.9.15_4.11.sif bash /home/carla/CarlaUE4.sh -nosound -vulkan -RenderOffScreen &
 ```
 
-If you don't see the last output, then there is an issue.
-
-**Note: To exit from the Singularity container and/or the allocated job node, simply run the command `exit`.**
-
-You can exit the container and the job node now (you will have to run `exit` twice: once for the container, once for the job node).
-
-## Running the experiment
-
-First get a job allocation using `salloc`:
-
-```shell
-$ salloc --time=2:00:00 --cpus-per-task=8 --mem=32GB --account=jdeshmuk_786 --partition=gpu --gres=gpu:1
-# salloc: Granted job allocation <job id>
-# salloc: Waiting for resource configuration
-# salloc: Nodes <node-name> are ready for job
-```
-
-Once you're allocated a node (based on the output above), you will run the following:
-
-```shell
-$ module load conda
-$ source ~/.bash_profile
-$ singularity exec --nv /project/jdeshmuk_786/carla-0.9.15_4.11.sif bash # You will get into the singularity container
-$ source ~/.bashrc
-$ conda activate carla # Your prompt should change to show that the env was activated
-$ bash /home/carla/CarlaUE4.sh -nosound -vulkan -RenderOffScreen & # This will launch Carla. Remember to hit ENTER after seeing the desired output to get the prompt back.
-$ cd ~/csci513-miniproject2
-```
-
-Now, you should be able to run your simulations and evaluate your designs as
-described in the README file (follow the instructions after the Carla server has
-been started).
+Now you can finally run the project scripts! On consecutive connections to HPC you can skip creating a conda environment and installing python dependencies.

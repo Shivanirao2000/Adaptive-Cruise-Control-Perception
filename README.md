@@ -5,7 +5,7 @@ Mini-Project 2: Perception-based Adaptive Cruise Control in CARLA
 
 In this part of the mini-project, we will estimate the distance between the host car and the lead car from video data and pass these estimated values to the ACC module created in Mini-Project 1.
 
-The video data is already passed into file `predictor.py`. The image at each frame is a numpy array of size (600,600,3). Here are three examples:
+The video data is already passed into the predictor model class. The image at each frame is a numpy array of size (600,600,3). Here are three examples:
 <!-- ![example](camera_images/dist_6.3_ego_ado.png =200) ![example](camera_images/dist_25.8_ego_ado.png){:height="36px" width="36px"} -->
 <p align="center">
 <img src="camera_images/dist_25.8_ego_ado.png" title="example1" width="200" height="150"><img src="camera_images/dist_6.3_ego_ado.png" title="example2" width="200" height="150"><img src="camera_images/dist_4.3_ego_ado.png" title="example3" width="200" height="150">
@@ -18,28 +18,21 @@ csci513-miniproject2                    # root directory
   ├── camera_images                     # sample images to pass to distance NN
   ├── Carla.def                         # Definition file for Singularity
   ├── Carla.Dockerfile                  # Dockerfile to set up the CARLA simulator
-  ├── data                              # Directory to store datasets
-  │   ├── test.csv          
-  │   |── train.csv
+  ├── dataset
+  │   └── annotations.csv               # Directory with training data
   ├── HPC-Instructions.md
-  ├── lane_data                         # Image data
-  |   ├── ado_in_lane
-  |   ├── ado_not_in_lane
-  ├── logs                              # Directory to store log files
   ├── Makefile                          # Makefile to easily run things
   ├── mp2_controller
   │  ├── __init__.py
   │  └── controller.py                  # Copy the file you edited in Mini-Project 1. May need some updates.
   ├── mp2_distance_predictor
-  │   ├── carlane_model_weights
-  │   ├── check_lane.py                 # THE FILE YOU NEED TO EDIT
-  │   ├── detect.py
-  │   ├── distance_model_weights
-  │   ├── inference_distance.py
   │   ├── __init__.py
-  │   ├── __main__.py                   # THE FILE YOU NEED TO EDIT
-  │   ├── predictor.py                  # THE FILE YOU NEED TO EDIT
-  │   └── yolo_model.h5                 # Where your trained model weights are stored
+  │   ├── detect.py
+  │   ├── distance_predictor.py
+  │   ├── in_lane_predictor.py
+  │   ├── train_distance_model.py       # THE FILE YOU NEED TO EDIT
+  │   ├── train_in_lane_model.py        # THE FILE YOU NEED TO EDIT
+  │   └── yolo.h5                       # Where detection model is stored
   ├── mp2_evaluation
   │   ├── __init__.py
   │   ├── __main__.py                   # Scripts to evaluate your controller
@@ -56,36 +49,41 @@ csci513-miniproject2                    # root directory
 ```
 
 ## Task
-The basic operation of ACC is as follows: the driver sets a desired cruise speed `desired_speed` that is assumed to be constant across this project. If the distance between the host car and the lead car is greater than the safe distance `distance_threshold`, then the host car attempts to travel at the desired cruise speed. If the distance between the host car and the lead car is less than the safe distance, then the host car tries to maintain at least a safe distance from the lead car.
+Instead of the exact distance to the lead car your ACC controller now receives an estimated value inferred from an on-car camera image.
+In each step of the simulation, the simulator will take the data from the camera sensor on-board the ego car, and pass it onto your `mp2_distance_predictor` module. The predicted distance is then passed back to the controller you designed in Mini-Project 1 (or a modified one) to safely control the vehicle.
 
-The inputs to the ACC are the desired cruise speed for the host car, the estimated distance between the lead car and the host car, and the host car's velocity. The output of the ACC-based controller is the acceleration value for the host car between -10 to 10.
+In order to simplify the inference process, we've included an object detection model – YOLOv3 – that processes the latest camera image and tries to identify a bounding box for the car in frame. The resulting bounding box, if present, is then passed onto two models you need to design and train.
 
-In each step of the simulation, the simulator will take the data from the camera sensor on-board the ego car, and pass it onto your mp2_distance_predictor module. The predicted distance is then passed back to the controller you designed in Mini-Project 1 to
-safely control the adaptive cruise controller.
+The first model is a classifier that, given a bounding box, predicts whether or not the corresponding car is in ego lane. In case it's not, an `inf` distance is given to the controller, consistent with first part of the project.
 
-As you can see, most of the files remain the same as in the previous part. The main file
-you need to edit is `mp2_distance_predictor/predictor.py` and `mp2_distance_predictor/check_lane.py`.
+The second model is a regression model predicting the distance when given the same bounding box. This model is only used if the car in the image was first successfully detected and then determined to be in ego lane. The output of this model is then given as distance value to the controller.
 
-The code for visualizing the image is in the file `mp2_simulator/__main__.py` at `line 96`.
-You could even try to build a new dataset specifically for carla environment.
-You can plot the object detection results by uncommenting `line 234` in file `detect.py`. It will pop up an image for each frame, with bounding box on ado car.
-
-Note: Initial distance between ado and ego is `20`.
-
+To train these models you're provided a dataset `dataset/annotations.csv` containing a collection
+of bounding boxes detected in this exact setting along with the corresponding ground truth distance values.
 
 You tasks:
-  1. Train a Neural Network model that can predict the distance to the lead car.
-  2. Train a Neural Network model  to predict if the ado car is in the same lane as ego car or not.
-  3. Use your Controller from Mini-Project 1.
-  4. Run the simulator and evaluate the controller.
+  1. Modify `mp2_distance_predictor/train_in_lane_model.py` to define and train an appropriate lane classification model.
+  2. Modify `mp2_distance_predictor/train_distance_model.py` to define and train an appropriate distance regression model.
+
+The goal remains the same, your controller – now relying on your perception pipeline – should satisfy given specifications in given test scenarios. Your submission should include:
+  1. `controller.py` with your old (or updated) controller.
+  2. `in_lane_model.h5` with your lane classifier.
+  3. `distance_model.h5` with your distance predictor.
+
+Some useful resources:
+
+- [Deep Learning In 60
+  Minutes](https://pytorch.org/tutorials/beginner/deep_learning_60min_blitz.html)
+- [Training an Object
+  Detector](https://www.pyimagesearch.com/2021/11/01/training-an-object-detector-from-scratch-in-pytorch/)
 
 
 ## Setup
 
 In all instances you need to have the following prerequisite packages installed:
 
-1. Python 3.8
-2. Pip >= 21
+1. Python 3.10
+2. Pip >= 25
 
 Use the same setup as in Part A for CARLA.
 
@@ -97,81 +95,6 @@ $ pip install -e .
 ```
 This command will install the project dependencies, and allow you to run the simulations
 easily.
-
-## Training the distance neural network
-You need to train a Neural Network to predict distance to  the ado car.
-We have included a skeleton of a network in `mp2_distance_predictor/__main__.py`. 
-This pipeline uses the pretrained YOLOv3 model to perform image segmentation, and we only handle
-distance prediction from the provided bounding boxes. 
-
-Note: In lines 54 and 57, if you are working on the HPC, add the entire path (you can get this by using the 'pwd' command)
-so it should look like "/home1/<username>/csci513-miniproject2/mp2_distance_predictor/distance_model_weights/{}.json" and similarly for the .h5 file.
-
-In order to train the NN, run
-```shell
-$ python -m mp2_distance_predictor
-```
-
-The script will save the resulting weights in `mp2_distance_predictor/distance_model_weights/distance_model.h5` to 
-be loaded by the simulator. 
-
-**NOTE:** Tensorflow has issues where it allocates too much memory on the GPU, and this can
-cause both, Tensorflow _and_ CARLA to hang.
-
-Some resources:
-
-- [Deep Learning In 60
-  Minutes](https://pytorch.org/tutorials/beginner/deep_learning_60min_blitz.html)
-- [Training an Object
-  Detector](https://www.pyimagesearch.com/2021/11/01/training-an-object-detector-from-scratch-in-pytorch/)
-
-
-## Training the segmentation neural network [OPTIONAL]
-
-For this part of the project you will need to use a dataset to train your neural network
-to predict distances. We recommend using the
-[KITTI](http://www.cvlibs.net/datasets/kitti/) to train the distance predictor. If you
-are using PyTorch, the easiest way to get started is by using
-[`torchvision.datasets`](https://pytorch.org/vision/stable/datasets.html#kitti).
-Otherwise, if you're using Tensorflow, you can use
-[`tfds.object_detection.Kitti`](https://www.tensorflow.org/datasets/catalog/kitti).
-
-Otherwise, the [KITTI MoSeg](http://webdocs.cs.ualberta.ca/~vis/kittimoseg/) dataset is
-a great, low download size, alternative to the above methods. In this case, note that
-each .png file in the images folder corresponds to a video frame. We recommended using
-one of the following videos for training (but feel free to use other videos in the
-dataset): `2011_09_26_drive_0018`, `2011_09_26_drive_0057`, `2011_09_26_drive_0059`.
-
-This part is marked optional as the code is already integrated with a pretrained YOLOv3 
-network to handle segmentation.  
-
-
-## Training the lane check neural network
-You need to train a Neural Network to predict if the ado car is in the same lane as ego car or not
-We have included a skeleton pipeline in `mp2_distance_predictor/check_lane.py`. 
-You can use the pretrained YOLOv3 model to perform image segmentation.
-Check `mp2_distance_predictor/check_lane.py` for more details.
-You can change the `mp2_distance_predictor/check_lane.py` however you want.
-
-Note: As earlier, if you are working on the HPC, edit the path to the .json and .h5 files to include the whole paths so that they look like: 
-"/home1/<username>/csci513-miniproject2/mp2_distance_predictor/carlane_model_weights/{}.json" and "/home1/<username>/csci513-miniproject2/mp2_distance_predictor/carlane_model_weights/{}.h5"
-
-In order to train the lane check NN, run
-
-```shell
-$ python3  mp2_distance_predictor/check_lane.py
-```
-
-Save the resulting weights in `mp2_distance_predictor/carlane_model_weights/car_lane_model.h5`.
-
-
-### Minor issues you may run into
-
-1. The camera information doesn't match due to positioning of the simulated camera:
-
-   To fix this, play around with the `CAMERA_POSITION` dictionary in
-   `./mp2_simulator/simulator.py` (line 45).
-
 
 ## Running the simulations.
 
