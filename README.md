@@ -107,7 +107,7 @@ $ ./CarlaUE4.sh -RenderOffScreen
 
 2. In the other terminal, start the controller:
 ```shell
-$ python3 -m mp2_simulator --n-episodes 1
+$ python3 -m mp2_simulator test_data/*
 ```
 
 You can also run the following to see what options you have for the test runner. 

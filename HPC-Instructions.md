@@ -118,7 +118,7 @@ $ cd ~/csci513-miniproject2
 $ python3 -m pip install -U -e .
 ```
 
-This time we will run a carla server inside the singularity container while stains outside of it
+This time we will run a carla server inside the singularity container while staying outside of it
 
 ```shell
 $ singularity exec --nv /project/jdeshmuk_786/carla-0.9.15_4.11.sif bash /home/carla/CarlaUE4.sh -nosound -vulkan -RenderOffScreen &
