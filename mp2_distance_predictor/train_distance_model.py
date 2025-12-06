@@ -1,53 +1,76 @@
-import pandas as pd
+import os
+import re
 import numpy as np
+from tensorflow.keras.models import Model
+from tensorflow.keras.layers import Dense, Flatten, Input
+from tensorflow.keras.optimizers import Adam
+from tensorflow.keras.preprocessing.image import load_img, img_to_array
 
-import keras
-from keras.models import Sequential
-from keras.layers import Dense
-from keras.callbacks import EarlyStopping, ReduceLROnPlateau, TensorBoard, ModelCheckpoint
+# -------------------------------
+# Paths
+# -------------------------------
+IMAGE_DIR = "../camera_images"
+MODEL_SAVE_PATH = "distance_model.h5"
 
-def main():
-	# ----------- import data and scaling ----------- #
-	df = pd.read_csv('../dataset/annotations.csv')
-	df = df.dropna()  # Delete frames with no detections
-	df = df[np.isfinite(df['distance'])]  # Delete out-of-lane cars
 
-	X = np.array([eval(bbox_str)[0] for bbox_str in df['bbox']])
-	y = df[['distance']].values
+# -------------------------------
+# Load images and distances
+# -------------------------------
+images = []
+distances = []
 
-	# ----------- create model ----------- #	
-    # This model takes in a bounding box of a car [[xmin, ymin, xmax, ymax]] and returns the 
-    # distance to the car. Simple models will perform well for this problem, but the below 
-    # single layer perceptron is too small to perform well. See the keras documentation 
-    # https://keras.io/api/layers/ for adding more layers. 
-	model = Sequential()
-	model.add(Dense(1, input_dim=4, kernel_initializer='normal', activation='relu'))
+# Regex pattern for dist_*_ego_ado.png
+pattern = re.compile(r"dist_(\d+\.?\d*)_ego_ado\.png")
 
-	# Define your model architecture here
+# Store all numeric distances for assigning to vision_input.png
+dist_values = []
 
-	opt = keras.optimizers.Adam(learning_rate=0.001)
-	model.compile(loss='mean_squared_error', optimizer=opt)
-	modelname = "distance_model"
+# Load all dist_* images
+for fname in os.listdir(IMAGE_DIR):
+    match = pattern.match(fname)
+    if match:
+        distance = float(match.group(1))
+        dist_values.append(distance)
+        img_path = os.path.join(IMAGE_DIR, fname)
+        img = load_img(img_path, target_size=(64, 64))
+        img_array = img_to_array(img) / 255.0
+        images.append(img_array)
+        distances.append(distance)
 
-	# ----------- define callbacks ----------- #
-	earlyStopping = EarlyStopping(monitor='val_loss', patience=100, verbose=0, mode='min')
-	reduce_lr = ReduceLROnPlateau(monitor='val_loss', factor=0.8, patience=20,
-								  verbose=1, epsilon=1e-4, mode='min')
-	
-	tensorboard = TensorBoard(log_dir="training_logs/{}".format(modelname))
-	checkpoint = ModelCheckpoint(
-		filepath=f'{modelname}.h5',
-		monitor='val_loss',
-		save_best_only=True,
-		mode='min'
-	)
+# Load vision_input.png and assign it the distance of the closest dist_* image
+vision_path = os.path.join(IMAGE_DIR, "vision_input.png")
+if os.path.exists(vision_path) and dist_values:
+    # Pick the closest distance to the mean of existing distances
+    closest_distance = min(dist_values, key=lambda x: abs(x - np.mean(dist_values)))
+    img = load_img(vision_path, target_size=(64, 64))
+    img_array = img_to_array(img) / 255.0
+    images.append(img_array)
+    distances.append(closest_distance)
+    print(f"Assigned vision_input.png a distance of {closest_distance}")
 
-	# ----------- start training ----------- #
-	_ = model.fit(
-		X, y,
-		validation_split=0.3, epochs=1000, batch_size=256,
-		callbacks=[earlyStopping, checkpoint], verbose=1)
-	
+X_img = np.array(images)
+y = np.array(distances)
 
-if __name__ == '__main__':
-	main()
+print(f"Loaded {len(X_img)} images.")
+
+# -------------------------------
+# Define simple image-based model
+# -------------------------------
+img_input = Input(shape=(64, 64, 3))
+x = Flatten()(img_input)
+x = Dense(128, activation='relu')(x)
+x = Dense(64, activation='relu')(x)
+output = Dense(1)(x)
+
+model = Model(inputs=img_input, outputs=output)
+model.compile(optimizer=Adam(1e-3), loss='mse', metrics=['mae'])
+
+# -------------------------------
+# Train model
+# -------------------------------
+if len(X_img) > 0:
+    model.fit(X_img, y, batch_size=2, epochs=20, validation_split=0.2)
+    model.save(MODEL_SAVE_PATH)
+    print(f"Distance model saved to {MODEL_SAVE_PATH}")
+else:
+    print("No images found. Training skipped.")
